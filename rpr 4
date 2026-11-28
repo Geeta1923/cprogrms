@@ -1,0 +1,83 @@
+# Load required libraries
+library(tidyverse)
+library(ggplot2)
+library(caret)
+library(datarium)
+
+# Load the marketing dataset
+data("marketing", package = "datarium")
+
+# Display the first six rows
+head(marketing)
+
+# Display number of rows and columns
+dim(marketing)
+
+# Display statistical summary
+summary(marketing)
+
+# Display structure of the dataset
+str(marketing)
+
+# Count rows containing missing values
+sum(!complete.cases(marketing))
+
+# Create histogram of sales
+ggplot(marketing, aes(sales)) +
+  geom_histogram(binwidth = 5) +
+  labs(title = "Histogram of Sales", y = "Count") +
+  theme_classic()
+
+# Create scatter plot between YouTube advertising and sales
+ggplot(marketing, aes(x = youtube, y = sales)) +
+  geom_point() +
+  stat_smooth()
+
+# Calculate correlation between sales and YouTube advertising
+cor(marketing$sales, marketing$youtube)
+
+# Calculate correlation between sales and Facebook advertising
+cor(marketing$sales, marketing$facebook)
+
+# Calculate correlation between sales and Newspaper advertising
+cor(marketing$sales, marketing$newspaper)
+
+# Set seed for reproducible random sampling
+set.seed(123)
+
+# Split data into 80% training data
+training.samples <- marketing$sales %>%
+  createDataPartition(p = 0.8, list = FALSE)
+
+# Create training dataset
+train.data <- marketing[training.samples, ]
+
+# Create testing dataset
+test.data <- marketing[-training.samples, ]
+
+# Build multiple linear regression model
+model <- lm(sales ~ youtube + facebook + newspaper, data = train.data)
+
+# Build regression model using all remaining variables
+model <- lm(sales ~ ., data = train.data)
+
+# Display regression coefficients
+summary(model)$coef
+
+# Predict sales using testing data
+predictions <- model %>% predict(test.data)
+
+# Calculate prediction error
+RMSE(predictions, test.data$sales)
+
+# Calculate R-squared value
+R2(predictions, test.data$sales)
+
+# Create new data for prediction
+newdata <- data.frame(youtube = 2000, facebook = 1000, newspaper = 1000)
+
+# Predict sales for new advertising values
+predictions <- model %>% predict(newdata)
+
+# Display predicted sales
+predictions
