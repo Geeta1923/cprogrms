@@ -1,0 +1,101 @@
+# Load required libraries
+library(recommenderlab)
+library(ggplot2)
+library(data.table)
+
+# Read the dataset
+df_data <- fread('data.csv')
+
+# Convert InvoiceDate into Date format
+df_data[, InvoiceDate := as.Date(InvoiceDate)]
+
+# Replace non-positive quantities with NA
+df_data[Quantity <= 0, Quantity := NA]
+
+# Replace non-positive prices with NA
+df_data[UnitPrice <= 0, UnitPrice := NA]
+
+# Remove rows containing missing values
+df_data <- na.omit(df_data)
+
+# Set keys for StockCode and Description
+setkeyv(df_data, c('StockCode', 'Description'))
+
+# Extract unique stock codes and descriptions
+itemCode <- unique(df_data[, c('StockCode', 'Description')])
+
+# Remove keys
+setkeyv(df_data, NULL)
+
+# Create customer-item matrix
+df_train_ori <- dcast(df_data, CustomerID ~ StockCode, value.var = 'Quantity', fun.aggregate = sum, fill = 0)
+
+# Store customer IDs
+CustomerId <- df_train_ori[, 1]
+
+# Remove CustomerID and selected columns
+df_train_ori <- df_train_ori[, -c(1, 3504:3508)]
+
+# Replace missing values with zero
+for (i in names(df_train_ori))
+  df_train_ori[is.na(get(i)), (i) := 0]
+
+# Convert data into matrix
+df_train <- as.matrix(df_train_ori)
+
+# Filter customers and items with total values greater than 5
+df_train <- df_train[rowSums(df_train) > 5, colSums(df_train) > 5]
+
+# Convert into binary rating matrix
+df_train <- binarize(as(df_train, "realRatingMatrix"), minRatin = 1)
+
+# Randomly divide data into training and testing sets
+which_train <- sample(x = c(TRUE, FALSE), size = nrow(df_train), replace = TRUE, prob = c(0.8, 0.2))
+
+# Create testing data
+y <- df_train[!which_train]
+
+# Create training data
+x <- df_train[which_train]
+
+# Get available recommendation models
+recommender_models <- recommenderRegistry$get_entries(dataType = "binaryRatingMatrix")
+
+# Display parameters of IBCF
+recommender_models$IBCF_binaryRatingMatrix$parameters
+
+# Select IBCF method
+method <- 'IBCF'
+
+# Select Jaccard similarity
+parameter <- list(method = 'Jaccard')
+
+# Number of items to recommend
+n_recommended <- 5
+
+# Set training size
+n_training <- 1000
+
+# Build recommendation model
+recc_model <- Recommender(data = x, method = method, parameter = parameter)
+
+# Extract model details
+model_details <- getModel(recc_model)
+
+# Generate top 5 recommendations
+recc_predicted <- predict(object = recc_model, newdata = y, n = n_recommended, type = "topNList")
+
+# Display recommendations for first five users
+as(recc_predicted, "list")[1:5]
+
+# Identify the first user
+user_1 <- CustomerId[as.integer(names(recc_predicted@items[1]))]
+
+# Extract recommended item indices
+vvv <- recc_predicted@items[[1]]
+
+# Convert item indices into item names
+vvv <- rownames(model_details$sim)[vvv]
+
+# Display item codes and descriptions
+itemCode[vvv]
