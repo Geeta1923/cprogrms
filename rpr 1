@@ -1,0 +1,44 @@
+# Create two vectors
+x <- c(1, 2, 3, 4, 5)
+y <- c(2, 4, 6, 8, 10)
+
+# Perform Pearson correlation test
+cor_test_result <- cor.test(x, y, method = "pearson")
+
+# Display correlation test result
+print(cor_test_result)
+
+# Create a data frame with three variables
+data <- data.frame(
+  var1 = c(1, 2, 3, 4, 5),
+  var2 = c(2, 4, 6, 8, 10),
+  var3 = c(5, 6, 7, 8, 9)
+)
+
+# Calculate Pearson correlation matrix
+cor_matrix <- cor(data, method = "pearson")
+
+# Display correlation matrix
+print(cor_matrix)
+
+# Create two groups
+group1 <- c(1, 2, 3, 4, 5)
+group2 <- c(2, 3, 4, 5, 6)
+
+# Perform independent t-test
+t_test_result <- t.test(group1, group2, var.equal = TRUE)
+
+# Display t-test result
+print(t_test_result)
+
+# Create a categorical group variable
+group <- factor(c("A", "A", "B", "B", "C", "C"))
+
+# Create values for each group
+value <- c(1, 2, 3, 4, 5, 6)
+
+# Perform ANOVA
+anova_result <- aov(value ~ group)
+
+# Display ANOVA result
+summary(anova_result)
