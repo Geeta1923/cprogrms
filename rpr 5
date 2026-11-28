@@ -1,0 +1,106 @@
+# Load the credit dataset
+loan <- read.csv("credit_data.csv")
+
+# Display the structure of the dataset
+str(loan)
+
+# Select required columns from the dataset
+loan.subset <- loan[c('Creditability','Age..years.','Sex...Marital.Status','Occupation','Account.Balance','Credit.Amount','Length.of.current.employment','Purpose')]
+
+# Display structure of the selected dataset
+str(loan.subset)
+
+# Display first six rows
+head(loan.subset)
+
+# Define normalization function
+normalize <- function(x) {
+  return((x - min(x)) / (max(x) - min(x)))
+}
+
+# Normalize columns 2 to 8
+loan.subset.n <- as.data.frame(lapply(loan.subset[,2:8], normalize))
+
+# Display first six rows of normalized data
+head(loan.subset.n)
+
+# Set seed for reproducibility
+set.seed(123)
+
+# Select 70% of data for training
+dat.d <- sample(1:nrow(loan.subset.n), size = nrow(loan.subset.n) * 0.7, replace = FALSE)
+
+# Create training dataset
+train.loan <- loan.subset[dat.d, ]
+
+# Create testing dataset
+test.loan <- loan.subset[-dat.d, ]
+
+# Extract training labels
+train.loan_labels <- loan.subset[dat.d, 1]
+
+# Extract testing labels
+test.loan_labels <- loan.subset[-dat.d, 1]
+
+# Load KNN package
+library(class)
+
+# Display number of training labels
+NROW(train.loan_labels)
+
+# Apply KNN with K = 26
+knn.26 <- knn(train = train.loan, test = test.loan, cl = train.loan_labels, k = 26)
+
+# Apply KNN with K = 27
+knn.27 <- knn(train = train.loan, test = test.loan, cl = train.loan_labels, k = 27)
+
+# Calculate accuracy for K = 26
+ACC.26 <- 100 * sum(test.loan_labels == knn.26) / NROW(test.loan_labels)
+
+# Calculate accuracy for K = 27
+ACC.27 <- 100 * sum(test.loan_labels == knn.27) / NROW(test.loan_labels)
+
+# Display accuracy for K = 26
+ACC.26
+
+# Display accuracy for K = 27
+ACC.27
+
+# Display confusion table for K = 26
+table(knn.26, test.loan_labels)
+
+# Display predictions for K = 26
+knn.26
+
+# Display confusion table for K = 27
+table(knn.27, test.loan_labels)
+
+# Display predictions for K = 27
+knn.27
+
+# Load caret package
+library(caret)
+
+# Display confusion matrix for K = 26
+confusionMatrix(table(knn.26, test.loan_labels))
+
+# Initialize variables for finding optimal K
+i = 1
+k.optm = 1
+
+# Test different K values from 1 to 28
+for (i in 1:28) {
+  knn.mod <- knn(train = train.loan, test = test.loan, cl = train.loan_labels, k = i)
+
+  # Calculate accuracy for each K
+  k.optm[i] <- 100 * sum(test.loan_labels == knn.mod) / NROW(test.loan_labels)
+
+  # Store current K value
+  k = i
+
+  # Display K and its accuracy
+  cat(k, '=', k.optm[i], '')
+}
+
+# Plot accuracy for different K values
+plot(k.optm, type = "b", xlab = "K- Value", ylab = "Accuracy level")
